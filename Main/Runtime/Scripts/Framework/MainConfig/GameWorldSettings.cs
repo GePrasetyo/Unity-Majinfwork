@@ -95,15 +95,21 @@ namespace Majinfwork.World {
             if (shouldWarmup && psoConfig.SkipInEditor)
                 shouldWarmup = false;
 #endif
-            if (shouldWarmup) {
-                RunWarmupThenBoot(instance, psoConfig);
-                return;
-            }
+            WarmupThenBoot(instance, shouldWarmup ? psoConfig : null);
+        }
 
+        // The PSO warmup and the game instance's own warmup run side by side; the game starts once both are done (at once
+        // when there is neither).
+        private static async void WarmupThenBoot(GameWorldSettings instance, PSOWarmupConfig psoConfig) {
+            await Task.WhenAll(WarmupShadersAsync(psoConfig), WarmupGameAsync(instance.classGameInstance));
             ContinueBoot(instance);
         }
 
-        private static async void RunWarmupThenBoot(GameWorldSettings instance, PSOWarmupConfig psoConfig) {
+        private static async Task WarmupShadersAsync(PSOWarmupConfig psoConfig) {
+            if (psoConfig == null) {
+                return;
+            }
+
             try {
                 var runner = new PSOWarmupRunner(psoConfig);
                 await runner.RunAsync();
@@ -111,8 +117,15 @@ namespace Majinfwork.World {
             catch (System.Exception e) {
                 Debug.LogWarning($"[GameWorldSettings] PSO warmup failed, continuing boot: {e.Message}");
             }
+        }
 
-            ContinueBoot(instance);
+        private static async Task WarmupGameAsync(GameInstance gameInstance) {
+            try {
+                await gameInstance.WarmupAsync();
+            }
+            catch (System.Exception e) {
+                Debug.LogWarning($"[GameWorldSettings] Game warmup failed, continuing boot: {e.Message}");
+            }
         }
 
         private static async void ContinueBoot(GameWorldSettings instance) {

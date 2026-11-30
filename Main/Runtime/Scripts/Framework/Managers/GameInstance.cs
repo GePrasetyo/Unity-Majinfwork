@@ -4,6 +4,7 @@ using Majinfwork.StateGraph;
 using Majinfwork.CrossRef;
 using Majinfwork.World;
 using System;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
@@ -81,6 +82,13 @@ namespace Majinfwork {
             TickSignal.RemoveSystem<UnityEngine.PlayerLoop.Update>(typeof(GameInstance));
             Stop();
         }
+
+        /// <summary>
+        /// Before the game starts, while the boot's loading screen is up and beside the PSO warmup: loads what the game wants
+        /// ready from its first frame. Nothing by default: a game overrides it only when it has something to load. Only the
+        /// instance's serialized references are there yet; it isn't constructed and no service is registered.
+        /// </summary>
+        public virtual Task WarmupAsync() => Task.CompletedTask;
 
         protected virtual void Start() {
         }
