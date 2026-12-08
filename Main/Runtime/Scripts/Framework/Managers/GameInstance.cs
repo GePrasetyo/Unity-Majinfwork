@@ -1,7 +1,6 @@
 #if HAS_STATEGRAPH
 using Majinfwork.StateGraph;
 #endif
-using Majinfwork.CrossRef;
 using Majinfwork.World;
 using System;
 using System.Threading.Tasks;
