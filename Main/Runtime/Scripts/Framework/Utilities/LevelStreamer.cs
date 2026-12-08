@@ -18,7 +18,8 @@ namespace Majinfwork.World {
     public class LevelStreamer {
         /// <summary>
         /// Loads the scene additively and returns it, or an invalid scene if the load failed or ran past
-        /// <paramref name="timeoutSec"/> (zero or less waits as long as it takes). Cancelling throws
+        /// <paramref name="timeoutSec"/> seconds of game time (zero or less waits as long as it takes; time the app is
+        /// paused doesn't count). Cancelling throws
         /// <see cref="OperationCanceledException"/>. A load that is cut short still lands, and is then unloaded.
         /// </summary>
         public Task<Scene> LoadAddressableSceneAsync(AddressableSceneHandler scene, CancellationToken cancellationToken = default, int timeoutSec = Timeout.Infinite) {
@@ -187,7 +188,11 @@ namespace Majinfwork.World {
             Addressables.Release(unload);
         }
 
-        /// <summary>Waits for the operation: false if the caller cancelled, or the timeout passed, first.</summary>
+        /// <summary>
+        /// Waits for the operation: false if the caller cancelled, or the timeout passed, first. The timeout counts game
+        /// time, which stands still while the app is paused (a system overlay, a headset taken off): a paused app can't
+        /// load, so a pause must not run a load out of time.
+        /// </summary>
         private static async Task<bool> LandsInTimeAsync(Task operation, CancellationToken cancellationToken, int timeoutSec) {
             bool timed = timeoutSec > 0;
             if (!timed && !cancellationToken.CanBeCanceled) {
@@ -196,10 +201,15 @@ namespace Majinfwork.World {
             }
 
             using (var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken)) {
-                Task landed = await Task.WhenAny(operation, Task.Delay(timed ? timeoutSec * 1000 : Timeout.Infinite, stop.Token));
+                Task timeout = timed ? GameSecondsAsync(timeoutSec, stop.Token) : Task.Delay(Timeout.Infinite, stop.Token);
+                Task landed = await Task.WhenAny(operation, timeout);
                 stop.Cancel();
                 return landed == operation;
             }
+        }
+
+        private static async Task GameSecondsAsync(float seconds, CancellationToken cancellationToken) {
+            await Awaitable.WaitForSecondsAsync(seconds, cancellationToken);
         }
 
         private static async Task AfterAsync(Task previous) {

@@ -210,7 +210,7 @@ await streamer.UnloadAddressableSceneAsync(environment);
 ```
 *   **Ordered per scene** - loads and unloads of one handler run one at a time, in the order asked; an unload during a load waits for it, then unloads
 *   **Always completes** - failures are logged and return an invalid `Scene`; nothing is left half-loaded
-*   **Cancellation and timeout** - `LoadAddressableSceneAsync(handler, token, timeoutSec)`; a load cut short is unloaded once it lands
+*   **Cancellation and timeout** - `LoadAddressableSceneAsync(handler, token, timeoutSec)`; the timeout counts game time, so time the app is paused (a system overlay, a headset taken off) doesn't count; a load cut short is unloaded once it lands
 *   **Light probes** are re-tetrahedralized after every load and unload
 *   **Status follows Single-mode loads** - a scene taken by a Single load reads as `Unloaded`
 
